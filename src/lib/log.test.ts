@@ -4,9 +4,12 @@ import {
   addToDay,
   cleanLog,
   frameIndex,
+  maxMerge,
   mergeLogs,
   monthView,
+  parseImport,
   parseLogFile,
+  serializeExport,
   serializeLogFile,
 } from "./log";
 
@@ -64,6 +67,27 @@ describe("log file", () => {
     expect(parseLogFile(text)).toEqual(file);
     expect(parseLogFile("not json")).toBeNull();
     expect(parseLogFile("{}")).toEqual({ log: {}, accountImported: false });
+  });
+});
+
+describe("backup", () => {
+  it("round-trips, and reads the desktop file and bare day maps", () => {
+    const log = { "2026-12-01": 50, "2026-12-02": 20 };
+    expect(parseImport(serializeExport(log))).toEqual(log);
+    expect(parseImport(serializeLogFile({ log, accountImported: true }))).toEqual(log);
+    expect(parseImport(JSON.stringify(log))).toEqual(log);
+    expect(parseImport("not json")).toBeNull();
+    expect(parseImport("{}")).toEqual({});
+  });
+});
+
+describe("maxMerge", () => {
+  it("keeps the higher count for each day", () => {
+    expect(maxMerge({ "2026-12-01": 50, "2026-12-02": 20 }, { "2026-12-02": 30, "2026-12-03": 10 })).toEqual({
+      "2026-12-01": 50,
+      "2026-12-02": 30,
+      "2026-12-03": 10,
+    });
   });
 });
 

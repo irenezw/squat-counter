@@ -5,7 +5,7 @@ import { errorMessage, getDesktop, type Desktop, type PermissionState } from "..
 import type { DayKey } from "../lib/dates";
 import { LOG_FILE, readLogFile, writeLogFile } from "../lib/fileStore";
 import { clearLocal, loadLocal, saveLocal } from "../lib/localStore";
-import { addToDay, mergeLogs, sameLog, type LogFile, type SquatLog } from "../lib/log";
+import { addToDay, maxMerge, mergeLogs, sameLog, type LogFile, type SquatLog } from "../lib/log";
 
 /** Where the counts are being kept right now. */
 export type StorageState =
@@ -36,6 +36,8 @@ export interface SquatLogApi {
   log: SquatLog;
   /** Adds `delta` to a day and returns that day's new count. */
   add(day: DayKey, delta: number): number;
+  /** Merges a backup in, taking the higher count per day; returns how many days changed. */
+  importCounts(imported: SquatLog): number;
   storage: StorageState;
   saveStatus: SaveStatus;
   installOffer: InstallOffer;
@@ -203,6 +205,7 @@ export function useSquatLog(): SquatLogApi {
 
       if (!desktop?.fs) {
         setStorage({ kind: "browser" });
+        void navigator.storage?.persist().catch(ignore);
         const install = desktop?.install;
         const state = install ? await install.state().catch(() => "unavailable" as const) : "unavailable";
         if (generation !== s.generation) return;
@@ -240,6 +243,24 @@ export function useSquatLog(): SquatLogApi {
     [s, setLog, queueWrite],
   );
 
+  const importCounts = useCallback(
+    (imported: SquatLog): number => {
+      const next = maxMerge(s.log, imported);
+      const changed = (Object.keys(next) as DayKey[]).filter((day) => next[day] !== s.log[day]);
+      if (changed.length === 0) return 0;
+      setLog(next);
+      if (s.fileActive) {
+        void queueWrite();
+      } else {
+        // Marked as touched so these counts survive the merge when the file loads.
+        for (const day of changed) s.touched.add(day);
+        saveLocal(next);
+      }
+      return changed.length;
+    },
+    [s, setLog, queueWrite],
+  );
+
   // Permission and install requests must start directly from a click, so each action
   // calls the desktop API before its first `await`.
   const actions = useMemo<StorageActions>(
@@ -270,5 +291,5 @@ export function useSquatLog(): SquatLogApi {
     [s, checkPermission, offerInstall],
   );
 
-  return { log, add, storage, saveStatus, installOffer, actions };
+  return { log, add, importCounts, storage, saveStatus, installOffer, actions };
 }

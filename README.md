@@ -36,6 +36,10 @@ The app picks its storage from where it is running:
 The desktop features come from `window.claude`, which only exists when the page runs inside
 Claude. In a normal browser it is missing, and the app quietly uses local storage instead.
 
+Either way, **Export counts** downloads the log as a JSON file, and **Import** merges such a
+file back in, keeping the higher count for each day. That is also how you move counts between
+browsers or computers.
+
 ## How the code is organised
 
 ```
@@ -49,6 +53,7 @@ src/
     ProgressArt.tsx      The drawing: shows a frame, plays the bounce
     Calendar.tsx         The month grid
     StorageNote.tsx      "Where are my counts saved" line and its button
+    Backup.tsx           The Export and Import buttons
   hooks/
     useSquatLog.ts       The log itself: loading, saving, file access
     useToday.ts          Today's date, rolling over at midnight
@@ -75,3 +80,18 @@ Good places to start reading: `App.tsx`, then `hooks/useSquatLog.ts` and `lib/lo
   background.
 - **Bounce feel**: the constants at the top of `src/lib/bounce.ts`.
 - **Colors and fonts**: the `:root` block at the top of `src/styles.css`.
+
+## Hosting it for free
+
+The app builds to plain static files, so any static host works. A GitHub Pages deploy is
+included: push the repository to GitHub, open the repository's **Settings › Pages** and set
+**Source** to **GitHub Actions**, and every push to `main` then tests, builds and deploys the
+app (see `.github/workflows/deploy.yml`). Asset paths are relative (`base: "./"` in
+`vite.config.ts`), so the same build also works on Netlify, Cloudflare Pages, or a plain
+folder.
+
+There is no server and no account: every visitor's counts stay on their own machine.
+
+## License
+
+[MIT](LICENSE).

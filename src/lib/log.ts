@@ -103,6 +103,35 @@ export function serializeLogFile({ log, accountImported }: LogFile): string {
   return `${JSON.stringify({ app: "Squat Counter", version: 1, accountImported, days: sortLog(log) }, null, 2)}\n`;
 }
 
+// ---- backups (the Export and Import buttons) ----
+
+/** The downloadable backup: the log file's shape, without the desktop-only flag. */
+export function serializeExport(log: SquatLog): string {
+  return `${JSON.stringify({ app: "Squat Counter", version: 1, days: sortLog(log) }, null, 2)}\n`;
+}
+
+/**
+ * Reads counts from a backup, the desktop log file, or a bare `{"2026-12-02": 40}` map.
+ * Returns null when the text is not JSON; a readable file with no counts gives `{}`.
+ */
+export function parseImport(text: string): SquatLog | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object") return null;
+    const { days } = parsed as { days?: unknown };
+    return cleanLog(days && typeof days === "object" ? days : parsed);
+  } catch {
+    return null;
+  }
+}
+
+/** Takes the higher count for each day, so an import can add squats but never lose any. */
+export function maxMerge(a: SquatLog, b: SquatLog): SquatLog {
+  const out: Record<DayKey, number> = { ...a };
+  for (const [day, count] of Object.entries(b)) out[day] = Math.max(out[day] ?? 0, count);
+  return out;
+}
+
 /** Returns null when the text is not a readable log file. */
 export function parseLogFile(text: string): LogFile | null {
   try {

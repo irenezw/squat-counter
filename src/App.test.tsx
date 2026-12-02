@@ -25,6 +25,15 @@ describe("App in a plain browser", () => {
     expect(await screen.findByText(/kept in this browser only/)).toBeTruthy();
   });
 
+  it("imports a backup file into browser storage", async () => {
+    const { container } = render(<App />);
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+    const file = new File([JSON.stringify({ "2026-11-30": 40 })], "squats.json", { type: "application/json" });
+    fireEvent.change(input!, { target: { files: [file] } });
+    expect(await screen.findByText("Imported: 1 day updated.")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem("squat-log-v1") ?? "{}")).toEqual({ "2026-11-30": 40 });
+  });
+
   it("shows earlier days on the calendar", () => {
     const today = new Date();
     const first = dayKey(new Date(today.getFullYear(), today.getMonth(), 1));

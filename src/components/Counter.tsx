@@ -2,16 +2,19 @@ import { useState, type Ref } from "react";
 import type { InstallOffer, SaveStatus, StorageActions, StorageState } from "../hooks/useSquatLog";
 import { dateOf, type DayKey } from "../lib/dates";
 import { FRAME_URLS } from "../lib/frames";
-import { frameIndex, STEP } from "../lib/log";
+import { frameIndex, STEP, type SquatLog } from "../lib/log";
+import { Backup } from "./Backup";
 import { ProgressArt, type ProgressArtHandle } from "./ProgressArt";
 import { StorageNote } from "./StorageNote";
 
 interface Props {
   today: DayKey;
   count: number;
+  log: SquatLog;
   artRef: Ref<ProgressArtHandle>;
   onAdd(): void;
   onUndo(): void;
+  onImport(imported: SquatLog): number;
   saveStatus: SaveStatus;
   storage: StorageState;
   installOffer: InstallOffer;
@@ -31,7 +34,19 @@ function saveText(status: SaveStatus): string {
   }
 }
 
-export function Counter({ today, count, artRef, onAdd, onUndo, saveStatus, storage, installOffer, actions }: Props) {
+export function Counter({
+  today,
+  count,
+  log,
+  artRef,
+  onAdd,
+  onUndo,
+  onImport,
+  saveStatus,
+  storage,
+  installOffer,
+  actions,
+}: Props) {
   // Changing the key restarts the number's pop animation on every tap.
   const [taps, setTaps] = useState(0);
   const sets = count / STEP;
@@ -78,6 +93,7 @@ export function Counter({ today, count, artRef, onAdd, onUndo, saveStatus, stora
       </div>
 
       <StorageNote storage={storage} installOffer={installOffer} actions={actions} />
+      <Backup today={today} log={log} onImport={onImport} />
     </section>
   );
 }

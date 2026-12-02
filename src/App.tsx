@@ -22,9 +22,11 @@ export function App() {
       <Counter
         today={today}
         count={squats.log[today] ?? 0}
+        log={squats.log}
         artRef={art}
         onAdd={() => change(STEP)}
         onUndo={() => change(-STEP)}
+        onImport={squats.importCounts}
         saveStatus={squats.saveStatus}
         storage={squats.storage}
         installOffer={squats.installOffer}
