@@ -1,0 +1,77 @@
+# Squat Counter
+
+A one-button squat tracker: tap **+10** for each set, and a monthly calendar shows how many
+squats you did each day. A drawing advances one frame per set and bounces on every tap.
+
+Built with TypeScript, React and Vite.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```sh
+npm install      # once
+npm run dev      # start the app at http://localhost:5173
+```
+
+Other commands:
+
+| Command             | What it does                                   |
+| ------------------- | ---------------------------------------------- |
+| `npm test`          | Runs the tests                                 |
+| `npm run typecheck` | Checks the TypeScript types                    |
+| `npm run build`     | Type-checks, then builds the app into `dist/`  |
+| `npm run preview`   | Serves the built `dist/` folder                |
+
+## Where the counts are saved
+
+The app picks its storage from where it is running:
+
+- **In a browser** (including `npm run dev`): the browser's local storage. Clearing site data
+  clears the counts.
+- **In the installed Claude desktop app**: a plain file at
+  `~/Documents/Squat Counter/squats.json`, one line per day. You can edit it by hand; the app
+  re-reads it when its window regains focus.
+
+The desktop features come from `window.claude`, which only exists when the page runs inside
+Claude. In a normal browser it is missing, and the app quietly uses local storage instead.
+
+## How the code is organised
+
+```
+index.html               Page shell (also holds the desktop permission manifest)
+src/
+  main.tsx               Starts React
+  App.tsx                Wires the counter and the calendar together
+  styles.css             All styling, with light and dark themes
+  components/
+    Counter.tsx          Today's number, the +10 button, undo
+    ProgressArt.tsx      The drawing: shows a frame, plays the bounce
+    Calendar.tsx         The month grid
+    StorageNote.tsx      "Where are my counts saved" line and its button
+  hooks/
+    useSquatLog.ts       The log itself: loading, saving, file access
+    useToday.ts          Today's date, rolling over at midnight
+  lib/
+    log.ts               Pure logic: adding, merging, calendar maths, file format
+    dates.ts             Day keys ("2026-12-02")
+    bounce.ts            The bounce animation (pixel warp on a canvas)
+    frames.ts            Finds the frame images
+    fileStore.ts         Reads and writes squats.json
+    localStore.ts        Browser local storage
+    claude.ts            Types and helpers for the Claude desktop runtime
+    accountImport.ts     One-time move of counts from the first, account-based version
+    appIcon.ts           Draws the desktop app's icon
+  assets/frames/         The drawing's frames, 1.png to 7.png
+```
+
+Good places to start reading: `App.tsx`, then `hooks/useSquatLog.ts` and `lib/log.ts`.
+
+## Things you might change
+
+- **Squats per tap**: `STEP` in `src/lib/log.ts`.
+- **More frames**: add `8.png`, `9.png`... to `src/assets/frames/`. They are picked up
+  automatically, in number order. Frames are 640x640 PNGs: black lines on a transparent
+  background.
+- **Bounce feel**: the constants at the top of `src/lib/bounce.ts`.
+- **Colors and fonts**: the `:root` block at the top of `src/styles.css`.

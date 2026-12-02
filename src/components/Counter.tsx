@@ -1,0 +1,83 @@
+import { useState, type Ref } from "react";
+import type { InstallOffer, SaveStatus, StorageActions, StorageState } from "../hooks/useSquatLog";
+import { dateOf, type DayKey } from "../lib/dates";
+import { FRAME_URLS } from "../lib/frames";
+import { frameIndex, STEP } from "../lib/log";
+import { ProgressArt, type ProgressArtHandle } from "./ProgressArt";
+import { StorageNote } from "./StorageNote";
+
+interface Props {
+  today: DayKey;
+  count: number;
+  artRef: Ref<ProgressArtHandle>;
+  onAdd(): void;
+  onUndo(): void;
+  saveStatus: SaveStatus;
+  storage: StorageState;
+  installOffer: InstallOffer;
+  actions: StorageActions;
+}
+
+function saveText(status: SaveStatus): string {
+  switch (status.kind) {
+    case "saving":
+      return "Saving…";
+    case "saved":
+      return "Saved";
+    case "error":
+      return `Couldn't save the file: ${status.message}`;
+    default:
+      return "";
+  }
+}
+
+export function Counter({ today, count, artRef, onAdd, onUndo, saveStatus, storage, installOffer, actions }: Props) {
+  // Changing the key restarts the number's pop animation on every tap.
+  const [taps, setTaps] = useState(0);
+  const sets = count / STEP;
+
+  return (
+    <section className="counter" aria-labelledby="counter-title">
+      <div className="counter-head">
+        <h1 id="counter-title">Squats today</h1>
+        <span className="sub">
+          {dateOf(today).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+        </span>
+      </div>
+
+      <div className="today-row">
+        <div className="today-num">
+          <div className="count" aria-live="polite">
+            <span key={taps} className={taps > 0 ? "count-value bump" : "count-value"}>
+              {count}
+            </span>
+          </div>
+          <div className="count-label">
+            {count > 0 ? `${sets} ${sets === 1 ? "set" : "sets"} of ${STEP}` : "No sets yet"}
+          </div>
+        </div>
+        <ProgressArt ref={artRef} frame={frameIndex(count, FRAME_URLS.length)} />
+      </div>
+
+      <button
+        className="add"
+        type="button"
+        onClick={() => {
+          setTaps((n) => n + 1);
+          onAdd();
+        }}
+      >
+        +{STEP}
+      </button>
+
+      <div className="row">
+        <button className="link" type="button" disabled={count === 0} onClick={onUndo}>
+          Undo last {STEP}
+        </button>
+        <span className="status">{saveText(saveStatus)}</span>
+      </div>
+
+      <StorageNote storage={storage} installOffer={installOffer} actions={actions} />
+    </section>
+  );
+}

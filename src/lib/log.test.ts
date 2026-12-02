@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import { renderBounce } from "./bounce";
+import {
+  addToDay,
+  cleanLog,
+  frameIndex,
+  mergeLogs,
+  monthView,
+  parseLogFile,
+  serializeLogFile,
+} from "./log";
+
+describe("cleanLog", () => {
+  it("keeps valid days and drops everything else", () => {
+    expect(cleanLog({ "2026-12-01": 50, "2026-12-02": "20", "2026-12-03": 0, nope: 10, "2026-12-04": -5 })).toEqual({
+      "2026-12-01": 50,
+      "2026-12-02": 20,
+    });
+    expect(cleanLog(null)).toEqual({});
+  });
+});
+
+describe("addToDay", () => {
+  it("adds, and removes the day when it returns to zero", () => {
+    const one = addToDay({}, "2026-12-02", 10);
+    expect(one).toEqual({ "2026-12-02": 10 });
+    expect(addToDay(one, "2026-12-02", -10)).toEqual({});
+    expect(addToDay({}, "2026-12-02", -10)).toEqual({});
+  });
+});
+
+describe("mergeLogs", () => {
+  it("prefers the file, except on days changed in this visit", () => {
+    const file = { "2026-12-01": 50, "2026-12-02": 30 };
+    const local = { "2026-12-02": 10, "2026-11-30": 20 };
+    expect(mergeLogs(file, local, [])).toEqual({ "2026-11-30": 20, "2026-12-01": 50, "2026-12-02": 30 });
+    expect(mergeLogs(file, local, ["2026-12-02"])).toEqual({ "2026-11-30": 20, "2026-12-01": 50, "2026-12-02": 10 });
+    expect(mergeLogs(file, {}, ["2026-12-02"])).toEqual({ "2026-12-01": 50 });
+  });
+});
+
+describe("frameIndex", () => {
+  it("advances one frame per tap and holds on the last", () => {
+    expect([0, 10, 50, 60, 70, 200].map((count) => frameIndex(count, 7))).toEqual([0, 1, 5, 6, 6, 6]);
+  });
+});
+
+describe("monthView", () => {
+  it("lays out December 2026", () => {
+    const view = monthView({ "2026-12-01": 50, "2026-12-02": 20 }, 2026, 11, "2026-12-02");
+    expect(view.leadingBlanks).toBe(2); // the 1st is a Tuesday
+    expect(view.days).toHaveLength(31);
+    expect(view).toMatchObject({ total: 70, activeDays: 2, max: 50 });
+    expect(view.days[1]).toMatchObject({ day: 2, count: 20, isToday: true, isFuture: false });
+    expect(view.days[2]).toMatchObject({ isToday: false, isFuture: true });
+  });
+});
+
+describe("log file", () => {
+  it("round-trips and rejects unreadable text", () => {
+    const file = { log: { "2026-12-02": 20, "2026-12-01": 50 }, accountImported: true };
+    const text = serializeLogFile(file);
+    expect(text.indexOf("2026-12-01")).toBeLessThan(text.indexOf("2026-12-02"));
+    expect(parseLogFile(text)).toEqual(file);
+    expect(parseLogFile("not json")).toBeNull();
+    expect(parseLogFile("{}")).toEqual({ log: {}, accountImported: false });
+  });
+});
+
+describe("renderBounce", () => {
+  it("leaves the drawing untouched at rest and outside the cheek band", () => {
+    const size = 20;
+    const alpha = Uint8ClampedArray.from({ length: size * size }, (_, i) => (i * 37) % 256);
+    const alphaOf = (out: Uint8ClampedArray) => Array.from(alpha, (_, i) => out[i * 4 + 3]);
+
+    const rest = new Uint8ClampedArray(size * size * 4);
+    renderBounce(rest, alpha, size, 0);
+    expect(alphaOf(rest)).toEqual(Array.from(alpha));
+
+    const moving = new Uint8ClampedArray(size * size * 4);
+    renderBounce(moving, alpha, size, 0.08);
+    const topRows = size * 4; // above the band
+    expect(alphaOf(moving).slice(0, topRows)).toEqual(Array.from(alpha).slice(0, topRows));
+    expect(alphaOf(moving)).not.toEqual(Array.from(alpha));
+  });
+});
