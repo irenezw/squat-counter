@@ -4,6 +4,7 @@ import { dateOf, type DayKey } from "../lib/dates";
 import { FRAME_URLS } from "../lib/frames";
 import { frameIndex, STEP, type SquatLog } from "../lib/log";
 import { Backup } from "./Backup";
+import { InstallHint } from "./InstallHint";
 import { ProgressArt, type ProgressArtHandle } from "./ProgressArt";
 import { StorageNote } from "./StorageNote";
 
@@ -94,6 +95,7 @@ export function Counter({
 
       <StorageNote storage={storage} installOffer={installOffer} actions={actions} />
       <Backup today={today} log={log} onImport={onImport} />
+      <InstallHint />
     </section>
   );
 }

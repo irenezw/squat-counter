@@ -40,10 +40,18 @@ Either way, **Export counts** downloads the log as a JSON file, and **Import** m
 file back in, keeping the higher count for each day. That is also how you move counts between
 browsers or computers.
 
+The hosted app is also an installable PWA: after the first visit it keeps working offline,
+and **Install the app** (on an iPhone: Share, then "Add to Home Screen") puts it on the
+home screen, where browsers also treat its stored counts as more durable.
+
 ## How the code is organised
 
 ```
 index.html               Page shell (also holds the desktop permission manifest)
+public/
+  manifest.webmanifest   PWA manifest: name, colors, icons
+  sw.js                  Service worker: caches the app so it works offline
+  icons/                 Home-screen icons (the "+10" tile at several sizes)
 src/
   main.tsx               Starts React
   App.tsx                Wires the counter and the calendar together
@@ -54,9 +62,11 @@ src/
     Calendar.tsx         The month grid
     StorageNote.tsx      "Where are my counts saved" line and its button
     Backup.tsx           The Export and Import buttons
+    InstallHint.tsx      "Keep this app on your device" line
   hooks/
     useSquatLog.ts       The log itself: loading, saving, file access
     useToday.ts          Today's date, rolling over at midnight
+    usePwaInstall.ts     Whether and how the page can be installed
   lib/
     log.ts               Pure logic: adding, merging, calendar maths, file format
     dates.ts             Day keys ("2026-12-02")
