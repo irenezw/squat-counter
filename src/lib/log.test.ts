@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { renderBounce } from "./bounce";
+import { playBounce, renderBounce } from "./bounce";
 import {
   addToDay,
   cleanLog,
@@ -88,6 +88,15 @@ describe("maxMerge", () => {
       "2026-12-02": 30,
       "2026-12-03": 10,
     });
+  });
+});
+
+describe("playBounce", () => {
+  it("makes the canvas square even when only the width already matches", () => {
+    // A fresh canvas is 300x150; at devicePixelRatio 2 the bounce runs at size 300.
+    const canvas = document.createElement("canvas");
+    playBounce(canvas, new Uint8ClampedArray(300 * 300), 300, () => undefined);
+    expect([canvas.width, canvas.height]).toEqual([300, 300]);
   });
 });
 

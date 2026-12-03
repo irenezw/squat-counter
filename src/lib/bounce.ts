@@ -86,7 +86,9 @@ export function playBounce(
   size: number,
   onDone: () => void,
 ): () => void {
-  if (canvas.width !== size) canvas.width = canvas.height = size;
+  // Both dimensions checked: a fresh canvas is 300x150, and at devicePixelRatio 2 the
+  // width alone already matches `size`, which used to leave the height at 150.
+  if (canvas.width !== size || canvas.height !== size) canvas.width = canvas.height = size;
   const context = canvas.getContext("2d");
   if (!context) {
     onDone();
