@@ -19,6 +19,7 @@ export function App() {
 
   return (
     <main>
+      <Calendar log={squats.log} today={today} />
       <Counter
         today={today}
         count={squats.log[today] ?? 0}
@@ -32,7 +33,6 @@ export function App() {
         installOffer={squats.installOffer}
         actions={squats.actions}
       />
-      <Calendar log={squats.log} today={today} />
     </main>
   );
 }
