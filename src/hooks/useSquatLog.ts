@@ -5,7 +5,7 @@ import { errorMessage, getDesktop, type Desktop, type PermissionState } from "..
 import type { DayKey } from "../lib/dates";
 import { LOG_FILE, readLogFile, writeLogFile } from "../lib/fileStore";
 import { clearLocal, loadLocal, saveLocal } from "../lib/localStore";
-import { addToDay, maxMerge, mergeLogs, sameLog, type LogFile, type SquatLog } from "../lib/log";
+import { addToDay, maxMerge, mergeLogs, sameLog, setDay, type LogFile, type SquatLog } from "../lib/log";
 
 /** Where the counts are being kept right now. */
 export type StorageState =
@@ -36,6 +36,8 @@ export interface SquatLogApi {
   log: SquatLog;
   /** Adds `delta` to a day and returns that day's new count. */
   add(day: DayKey, delta: number): number;
+  /** Sets a day's exact count and returns the value stored. */
+  set(day: DayKey, count: number): number;
   /** Merges a backup in, taking the higher count per day; returns how many days changed. */
   importCounts(imported: SquatLog): number;
   storage: StorageState;
@@ -243,6 +245,21 @@ export function useSquatLog(): SquatLogApi {
     [s, setLog, queueWrite],
   );
 
+  const set = useCallback(
+    (day: DayKey, count: number): number => {
+      const next = setDay(s.log, day, count);
+      setLog(next);
+      if (s.fileActive) {
+        void queueWrite();
+      } else {
+        s.touched.add(day);
+        saveLocal(next);
+      }
+      return next[day] ?? 0;
+    },
+    [s, setLog, queueWrite],
+  );
+
   const importCounts = useCallback(
     (imported: SquatLog): number => {
       const next = maxMerge(s.log, imported);
@@ -291,5 +308,5 @@ export function useSquatLog(): SquatLogApi {
     [s, checkPermission, offerInstall],
   );
 
-  return { log, add, importCounts, storage, saveStatus, installOffer, actions };
+  return { log, add, set, importCounts, storage, saveStatus, installOffer, actions };
 }

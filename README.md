@@ -2,6 +2,7 @@
 
 A one-button squat tracker: tap **+10** for each set, and a monthly calendar shows how many
 squats you did each day. A drawing advances one frame per set and bounces on every tap.
+Forgot to log a day? Tap any past day on the calendar to adjust its count.
 
 Built with TypeScript, React and Vite.
 
@@ -59,7 +60,7 @@ src/
   components/
     Counter.tsx          Today's number, the +10 button, undo
     ProgressArt.tsx      The drawing: shows a frame, plays the bounce
-    Calendar.tsx         The month grid
+    Calendar.tsx         The month grid, and the editor for past days
     StorageNote.tsx      "Where are my counts saved" line and its button
     Backup.tsx           The Export and Import buttons
     InstallHint.tsx      "Keep this app on your device" line

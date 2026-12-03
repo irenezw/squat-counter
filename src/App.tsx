@@ -32,7 +32,7 @@ export function App() {
         installOffer={squats.installOffer}
         actions={squats.actions}
       />
-      <Calendar log={squats.log} today={today} />
+      <Calendar log={squats.log} today={today} onAdd={squats.add} onSet={squats.set} />
     </main>
   );
 }

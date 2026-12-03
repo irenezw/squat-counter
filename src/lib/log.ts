@@ -37,6 +37,15 @@ export function addToDay(log: SquatLog, key: DayKey, delta: number): SquatLog {
   return next;
 }
 
+/** Sets a day's exact count: rounded, never negative. Zero (or junk) removes the day. */
+export function setDay(log: SquatLog, key: DayKey, count: number): SquatLog {
+  const next: Record<DayKey, number> = { ...log };
+  const rounded = Math.round(count);
+  if (Number.isFinite(rounded) && rounded > 0) next[key] = rounded;
+  else delete next[key];
+  return next;
+}
+
 /**
  * Combines the saved file with counts held in the window before the file was loaded.
  * The file wins, except on days the user changed in this visit (`touched`).

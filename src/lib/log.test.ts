@@ -11,6 +11,7 @@ import {
   parseLogFile,
   serializeExport,
   serializeLogFile,
+  setDay,
 } from "./log";
 
 describe("cleanLog", () => {
@@ -29,6 +30,16 @@ describe("addToDay", () => {
     expect(one).toEqual({ "2026-12-02": 10 });
     expect(addToDay(one, "2026-12-02", -10)).toEqual({});
     expect(addToDay({}, "2026-12-02", -10)).toEqual({});
+  });
+});
+
+describe("setDay", () => {
+  it("sets an exact count, rounding, and removes the day at zero or junk", () => {
+    expect(setDay({}, "2026-12-02", 43)).toEqual({ "2026-12-02": 43 });
+    expect(setDay({}, "2026-12-02", 10.6)).toEqual({ "2026-12-02": 11 });
+    expect(setDay({ "2026-12-02": 43 }, "2026-12-02", 0)).toEqual({});
+    expect(setDay({ "2026-12-01": 10 }, "2026-12-02", -5)).toEqual({ "2026-12-01": 10 });
+    expect(setDay({ "2026-12-02": 43 }, "2026-12-02", NaN)).toEqual({});
   });
 });
 

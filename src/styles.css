@@ -8,6 +8,7 @@
   --accent: #e4572e;
   --accent-ink: #ffffff;
   --cell: #f3f5f8;
+  --danger: #b3321b;
   --art-filter: none;
   --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
   --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
@@ -23,6 +24,7 @@
     --accent: #ff6b3d;
     --accent-ink: #1a0d07;
     --cell: #1f2a36;
+    --danger: #ff8a70;
     --art-filter: invert(1);
     color-scheme: dark;
   }
@@ -36,6 +38,7 @@
   --accent: #ff6b3d;
   --accent-ink: #1a0d07;
   --cell: #1f2a36;
+  --danger: #ff8a70;
   --art-filter: invert(1);
   color-scheme: dark;
 }
@@ -212,6 +215,54 @@ button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   font-variant-numeric: tabular-nums;
 }
 .day.hot .num, .day.hot .val { color: var(--accent-ink); }
+button.day { appearance: none; margin: 0; font: inherit; text-align: left; width: 100%; cursor: pointer; }
+.day.selected { box-shadow: 0 0 0 2px var(--ink); }
+
+/* The day editor, under the grid */
+.cal-hint { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+.day-editor { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; position: relative; }
+.editor-close {
+  appearance: none;
+  position: absolute;
+  top: 6px; right: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 4px;
+  cursor: pointer;
+}
+.editor-close:hover { color: var(--ink); }
+.editor-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-right: 26px;
+}
+.editor-date { font-weight: 600; font-size: 15px; }
+.editor-count { color: var(--muted); font-size: 13px; }
+.editor-controls { display: flex; align-items: center; gap: 6px; }
+.editor-controls .action { min-width: 48px; padding: 7px 10px; }
+.step-add { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.step-add:hover { filter: brightness(1.06); }
+.editor-exact {
+  width: 72px;
+  height: 36px;
+  padding: 0 8px;
+  text-align: right;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.editor-status { min-height: 20px; margin-top: 4px; display: flex; gap: 12px; align-items: baseline; }
+.editor-status .link { font-size: 13px; }
+.editor-error { color: var(--danger); font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
   .count-value.bump { animation: none; }
