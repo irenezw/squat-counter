@@ -4,6 +4,12 @@ A one-button squat tracker: tap **+10** for each set, and a monthly calendar sho
 squats you did each day. A drawing advances one frame per set and bounces on every tap.
 Forgot to log a day? Tap any past day on the calendar to adjust its count.
 
+A rest timer shows how long ago your last set was. Pick a reminder interval next to it and
+the app nudges you — with a notification, if you allow them — when it is time for another
+set. **Pop out** (Chrome and Edge) floats a mini counter in an always-on-top
+picture-in-picture window, so the count and the timer stay in a corner of the screen while
+you work. Reminders fire while the app, or its floating window, is open.
+
 Built with TypeScript, React and Vite.
 
 ## Run it
@@ -61,15 +67,20 @@ src/
     Counter.tsx          Today's number, the +10 button, undo
     ProgressArt.tsx      The drawing: shows a frame, plays the bounce
     Calendar.tsx         The month grid, and the editor for past days
+    TimerRow.tsx         "Last set ... ago", the reminder picker, Pop out
+    MiniCounter.tsx      What the floating picture-in-picture window shows
     StorageNote.tsx      "Where are my counts saved" line and its button
     Backup.tsx           The Export and Import buttons
     InstallHint.tsx      "Keep this app on your device" line
   hooks/
     useSquatLog.ts       The log itself: loading, saving, file access
     useToday.ts          Today's date, rolling over at midnight
+    useRestTimer.ts      Time since the last set, and the reminder
+    usePictureInPicture.ts  Opens the floating window (where supported)
     usePwaInstall.ts     Whether and how the page can be installed
   lib/
     log.ts               Pure logic: adding, merging, calendar maths, file format
+    rest.ts              Rest-timer logic: minutes since, "12 min ago" labels
     dates.ts             Day keys ("2026-12-02")
     bounce.ts            The bounce animation (pixel warp on a canvas)
     frames.ts            Finds the frame images

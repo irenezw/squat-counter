@@ -25,6 +25,14 @@ describe("App in a plain browser", () => {
     expect(await screen.findByText(/kept in this browser only/)).toBeTruthy();
   });
 
+  it("times the rest between sets", () => {
+    render(<App />);
+    expect(screen.getByText("No sets timed yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "+10" }));
+    expect(screen.getByText("Last set just now")).toBeTruthy();
+    expect(Number(localStorage.getItem("squat-last-set-v1"))).toBeGreaterThan(0);
+  });
+
   it("imports a backup file into browser storage", async () => {
     const { container } = render(<App />);
     const input = container.querySelector<HTMLInputElement>('input[type="file"]');
