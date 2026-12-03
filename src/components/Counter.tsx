@@ -64,8 +64,20 @@ export function Counter({
     <section className="counter" aria-labelledby="counter-title">
       <div className="counter-head">
         <h1 id="counter-title">Squats today</h1>
-        <span className="sub">
-          {dateOf(today).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+        <span className="head-right">
+          <span className="sub">
+            {dateOf(today).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+          </span>
+          {pipSupported && (
+            <button
+              type="button"
+              className="action popout"
+              title="Keep a mini counter floating over other windows"
+              onClick={onPopOut}
+            >
+              Pop out <span aria-hidden="true">↗</span>
+            </button>
+          )}
         </span>
       </div>
 
@@ -101,7 +113,7 @@ export function Counter({
         <span className="status">{saveText(saveStatus)}</span>
       </div>
 
-      <TimerRow timer={timer} pipSupported={pipSupported} onPopOut={onPopOut} />
+      <TimerRow timer={timer} />
       <StorageNote storage={storage} installOffer={installOffer} actions={actions} />
       <Backup today={today} log={log} onImport={onImport} />
       <InstallHint />

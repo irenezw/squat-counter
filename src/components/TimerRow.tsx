@@ -2,15 +2,12 @@ import type { RestTimerApi } from "../hooks/useRestTimer";
 
 interface Props {
   timer: RestTimerApi;
-  /** Shown only where the browser can make a floating always-on-top window. */
-  pipSupported: boolean;
-  onPopOut(): void;
 }
 
 const CHOICES = [0, 15, 30, 45, 60];
 
-/** "Last set 12 min ago", the reminder picker, and the pop-out button. */
-export function TimerRow({ timer, pipSupported, onPopOut }: Props) {
+/** "Last set 12 min ago" and the reminder picker. */
+export function TimerRow({ timer }: Props) {
   return (
     <div className="timer">
       <span className={timer.due ? "timer-since due" : "timer-since"} aria-live="polite">
@@ -31,11 +28,6 @@ export function TimerRow({ timer, pipSupported, onPopOut }: Props) {
             ))}
           </select>
         </label>
-        {pipSupported && (
-          <button type="button" className="link" onClick={onPopOut}>
-            Pop out
-          </button>
-        )}
       </span>
     </div>
   );

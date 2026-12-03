@@ -17,11 +17,14 @@ export function App() {
   const timer = useRestTimer();
   const pip = usePictureInPicture();
   const art = useRef<ProgressArtHandle>(null);
+  const miniArt = useRef<ProgressArtHandle>(null);
 
   const change = (delta: number): void => {
     const count = squats.add(syncToday(), delta);
     if (delta > 0) {
-      art.current?.bounce(frameIndex(count, FRAME_URLS.length));
+      const frame = frameIndex(count, FRAME_URLS.length);
+      art.current?.bounce(frame);
+      miniArt.current?.bounce(frame);
       timer.markSet();
     }
   };
@@ -49,6 +52,8 @@ export function App() {
         createPortal(
           <MiniCounter
             count={squats.log[today] ?? 0}
+            frame={frameIndex(squats.log[today] ?? 0, FRAME_URLS.length)}
+            artRef={miniArt}
             sinceLabel={timer.label}
             due={timer.due}
             onAdd={() => change(STEP)}

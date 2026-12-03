@@ -54,7 +54,7 @@ export function usePictureInPicture(): PipApi {
       return;
     }
     void api
-      .requestWindow({ width: 230, height: 200 })
+      .requestWindow({ width: 300, height: 250 })
       .then((pip) => {
         copyStyles(pip);
         pip.document.body.className = "pip";

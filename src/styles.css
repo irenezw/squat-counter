@@ -80,7 +80,10 @@ h1, h2 {
 
 /* Counter */
 .counter { display: flex; flex-direction: column; gap: 14px; }
-.counter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.counter-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.head-right { display: flex; align-items: center; gap: 10px; }
+.popout { font-size: 13px; font-weight: 600; padding: 6px 10px; white-space: nowrap; }
+.popout:hover { border-color: var(--accent); color: var(--accent); }
 .count {
   font-family: var(--display);
   font-weight: 700;
@@ -180,6 +183,8 @@ body.pip { margin: 0; padding: 0; background: var(--bg); display: block; min-hei
   gap: 6px;
   padding: 12px;
 }
+.mini-top { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.mini .art { flex: 0 0 96px; width: 96px; height: 96px; }
 .mini-count {
   font-family: var(--display);
   font-weight: 700;
