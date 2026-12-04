@@ -5,13 +5,12 @@ interface Props {
   account: CloudAccountApi;
 }
 
-type Stage = "closed" | "email" | "code";
+type Stage = "closed" | "email" | "sent";
 
-/** Signing in (email, then the emailed 6-digit code) and signing out of sync. */
+/** Signing in (an emailed link that comes back to this page) and signing out of sync. */
 export function SyncRow({ account }: Props) {
   const [stage, setStage] = useState<Stage>("closed");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,7 +27,6 @@ export function SyncRow({ account }: Props) {
             account.signOut();
             setStage("closed");
             setEmail("");
-            setCode("");
             setError("");
           }}
         >
@@ -43,24 +41,10 @@ export function SyncRow({ account }: Props) {
     if (busy || email.length === 0) return;
     setBusy(true);
     setError("");
-    const problem = await account.sendCode(email);
+    const problem = await account.sendLink(email);
     setBusy(false);
     if (problem) setError(problem);
-    else {
-      setStage("code");
-      setCode("");
-    }
-  };
-
-  const verify = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    if (busy || code.length === 0) return;
-    setBusy(true);
-    setError("");
-    const problem = await account.verifyCode(email, code);
-    setBusy(false);
-    if (problem) setError(problem);
-    // On success the session arrives through the auth listener and this form unmounts.
+    else setStage("sent");
   };
 
   return (
@@ -86,33 +70,26 @@ export function SyncRow({ account }: Props) {
             onChange={(event) => setEmail(event.target.value)}
           />
           <button className="action" type="submit" disabled={busy}>
-            {busy ? "Sending…" : "Send code"}
+            {busy ? "Sending…" : "Email me a sign-in link"}
           </button>
           <button className="link" type="button" onClick={() => setStage("closed")}>
             Cancel
           </button>
         </form>
       )}
-      {stage === "code" && (
+      {stage === "sent" && (
         <>
-          <p className="where">Enter the 6-digit code sent to {email}.</p>
-          <form className="sync-form" onSubmit={(event) => void verify(event)}>
-            <input
-              className="sync-input sync-code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="123456"
-              aria-label="Sign-in code from the email"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-            />
-            <button className="action" type="submit" disabled={busy}>
-              {busy ? "Checking…" : "Verify"}
+          <p className="where">
+            A sign-in link is on its way to {email}. Open it in this browser and you'll come back here signed in.
+          </p>
+          <span className="sync-form">
+            <button className="link" type="button" disabled={busy} onClick={(event) => void send(event)}>
+              Send it again
             </button>
-            <button className="link" type="button" onClick={(event) => void send(event)} disabled={busy}>
-              Resend
+            <button className="link" type="button" onClick={() => setStage("email")}>
+              Different email
             </button>
-          </form>
+          </span>
         </>
       )}
       {error.length > 0 && <p className="sync-error">{error}</p>}

@@ -54,15 +54,17 @@ home screen, where browsers also treat its stored counts as more durable.
 ### Optional: sync with a Supabase account
 
 The app can also sync counts across devices through a free [Supabase](https://supabase.com)
-project, signing in with an emailed 6-digit code. It is off (and invisible) until you point
+project, signing in with an emailed link. It is off (and invisible) until you point
 the app at a project:
 
 1. Create a project at supabase.com (the free tier is plenty).
 2. In the project's **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql) once.
    It creates one `squat_days` table with row-level security, so each signed-in user can
    only ever see their own rows.
-3. In **Authentication › Email Templates › Magic Link**, make sure the email includes the
-   code: `{{ .Token }}` (the default template only sends a link).
+3. In **Authentication › URL Configuration**, set the **Site URL** to where you host the
+   app, and add every address you sign in from to **Redirect URLs** (for this repository:
+   `https://<you>.github.io/squat-counter/` and `http://localhost:5173` for development).
+   The sign-in email's link only ever redirects to addresses on that list.
 4. Copy the project URL and the publishable key from **Settings › API** into a
    `.env.local` (see `.env.example`; the file stays out of git), and for the GitHub Pages
    deploy set the same two names as repository **variables** under
@@ -71,7 +73,8 @@ the app at a project:
    `sb_secret_…` key is different: it bypasses row-level security, is never used by this
    app, and must not be put anywhere in it.
 
-A "Sign in to sync" row then appears under the counter. While signed in, every tap is
+A "Sign in to sync" row then appears under the counter: enter an email, open the emailed
+link in the same browser, and you come back signed in. While signed in, every tap is
 written to the account (and still to this browser); other signed-in devices pick changes
 up when their window regains focus. Signing out goes back to plain browser storage.
 
@@ -97,12 +100,12 @@ src/
     TimerRow.tsx         "Last set ... ago", the reminder picker, Pop out
     MiniCounter.tsx      What the floating picture-in-picture window shows
     StorageNote.tsx      "Where are my counts saved" line and its button
-    SyncRow.tsx          Email-code sign-in and sign-out for account sync
+    SyncRow.tsx          Email-link sign-in and sign-out for account sync
     Backup.tsx           The Export and Import buttons
     InstallHint.tsx      "Keep this app on your device" line
   hooks/
     useSquatLog.ts       The log itself: loading, saving, file and cloud sync
-    useCloudAccount.ts   The Supabase session: email codes, sign-out
+    useCloudAccount.ts   The Supabase session: sign-in links, sign-out
     useToday.ts          Today's date, rolling over at midnight
     useRestTimer.ts      Time since the last set, and the reminder
     usePictureInPicture.ts  Opens the floating window (where supported)

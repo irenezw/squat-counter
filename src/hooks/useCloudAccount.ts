@@ -13,10 +13,11 @@ export interface CloudAccountApi {
   /** True once the saved session (if any) has been checked. */
   ready: boolean;
   user: CloudUser | null;
-  /** Emails a 6-digit code; resolves to an error message, or null on success. */
-  sendCode(email: string): Promise<string | null>;
-  /** Checks the code; on success the session lands via onAuthStateChange. */
-  verifyCode(email: string, code: string): Promise<string | null>;
+  /**
+   * Emails a sign-in link that comes back to this page; the session lands via
+   * onAuthStateChange after the redirect. Resolves to an error message, or null.
+   */
+  sendLink(email: string): Promise<string | null>;
   signOut(): void;
 }
 
@@ -46,17 +47,14 @@ export function useCloudAccount(): CloudAccountApi {
     };
   }, []);
 
-  const sendCode = useCallback(async (email: string): Promise<string | null> => {
+  const sendLink = useCallback(async (email: string): Promise<string | null> => {
     const supabase = getSupabase();
     if (!supabase) return "Sync isn't set up.";
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-    return error ? error.message : null;
-  }, []);
-
-  const verifyCode = useCallback(async (email: string, code: string): Promise<string | null> => {
-    const supabase = getSupabase();
-    if (!supabase) return "Sync isn't set up.";
-    const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: "email" });
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      // Back to this exact page; the address must be in the project's redirect allow list.
+      options: { shouldCreateUser: true, emailRedirectTo: window.location.origin + window.location.pathname },
+    });
     return error ? error.message : null;
   }, []);
 
@@ -64,5 +62,5 @@ export function useCloudAccount(): CloudAccountApi {
     void getSupabase()?.auth.signOut();
   }, []);
 
-  return { configured: cloudConfigured, ready, user, sendCode, verifyCode, signOut };
+  return { configured: cloudConfigured, ready, user, sendLink, signOut };
 }
