@@ -27,6 +27,9 @@ function describe({ storage, installOffer, actions }: Props): Note {
                 onClick: actions.installApp,
               },
       };
+    case "cloud":
+      // The sync row right below says everything about this state.
+      return { text: "" };
     case "file":
       return {
         text: storage.recovered
@@ -57,6 +60,7 @@ function describe({ storage, installOffer, actions }: Props): Note {
 /** Says where the counts are being kept, and offers the one action that would change that. */
 export function StorageNote(props: Props) {
   const note = describe(props);
+  if (note.text.length === 0 && !note.button) return null;
   return (
     <div className="store">
       <p className="where">{note.text}</p>

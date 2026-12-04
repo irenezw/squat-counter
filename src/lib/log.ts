@@ -135,6 +135,12 @@ export function parseImport(text: string): SquatLog | null {
 }
 
 /** Takes the higher count for each day, so an import can add squats but never lose any. */
+/** The days whose counts differ between two logs, sorted. */
+export function diffDays(a: SquatLog, b: SquatLog): DayKey[] {
+  const days = new Set([...Object.keys(a), ...Object.keys(b)] as DayKey[]);
+  return [...days].filter((day) => (a[day] ?? 0) !== (b[day] ?? 0)).sort();
+}
+
 export function maxMerge(a: SquatLog, b: SquatLog): SquatLog {
   const out: Record<DayKey, number> = { ...a };
   for (const [day, count] of Object.entries(b)) out[day] = Math.max(out[day] ?? 0, count);

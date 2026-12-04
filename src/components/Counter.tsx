@@ -1,4 +1,5 @@
 import { useState, type Ref } from "react";
+import type { CloudAccountApi } from "../hooks/useCloudAccount";
 import type { RestTimerApi } from "../hooks/useRestTimer";
 import type { InstallOffer, SaveStatus, StorageActions, StorageState } from "../hooks/useSquatLog";
 import { dateOf, type DayKey } from "../lib/dates";
@@ -8,6 +9,7 @@ import { Backup } from "./Backup";
 import { InstallHint } from "./InstallHint";
 import { ProgressArt, type ProgressArtHandle } from "./ProgressArt";
 import { StorageNote } from "./StorageNote";
+import { SyncRow } from "./SyncRow";
 import { TimerRow } from "./TimerRow";
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
   onAdd(): void;
   onUndo(): void;
   onImport(imported: SquatLog): number;
+  account: CloudAccountApi;
   timer: RestTimerApi;
   pipSupported: boolean;
   onPopOut(): void;
@@ -48,6 +51,7 @@ export function Counter({
   onAdd,
   onUndo,
   onImport,
+  account,
   timer,
   pipSupported,
   onPopOut,
@@ -115,6 +119,7 @@ export function Counter({
 
       <TimerRow timer={timer} />
       <StorageNote storage={storage} installOffer={installOffer} actions={actions} />
+      <SyncRow account={account} />
       <Backup today={today} log={log} onImport={onImport} />
       <InstallHint />
     </section>

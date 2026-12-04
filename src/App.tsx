@@ -4,6 +4,7 @@ import { Calendar } from "./components/Calendar";
 import { Counter } from "./components/Counter";
 import { MiniCounter } from "./components/MiniCounter";
 import type { ProgressArtHandle } from "./components/ProgressArt";
+import { useCloudAccount } from "./hooks/useCloudAccount";
 import { usePictureInPicture } from "./hooks/usePictureInPicture";
 import { useRestTimer } from "./hooks/useRestTimer";
 import { useSquatLog } from "./hooks/useSquatLog";
@@ -13,7 +14,8 @@ import { frameIndex, STEP } from "./lib/log";
 
 export function App() {
   const { today, syncToday } = useToday();
-  const squats = useSquatLog();
+  const account = useCloudAccount();
+  const squats = useSquatLog(account.user);
   const timer = useRestTimer();
   const pip = usePictureInPicture();
   const art = useRef<ProgressArtHandle>(null);
@@ -39,6 +41,7 @@ export function App() {
         onAdd={() => change(STEP)}
         onUndo={() => change(-STEP)}
         onImport={squats.importCounts}
+        account={account}
         timer={timer}
         pipSupported={pip.supported}
         onPopOut={pip.open}

@@ -3,6 +3,7 @@ import { playBounce, renderBounce } from "./bounce";
 import {
   addToDay,
   cleanLog,
+  diffDays,
   frameIndex,
   maxMerge,
   mergeLogs,
@@ -89,6 +90,19 @@ describe("backup", () => {
     expect(parseImport(JSON.stringify(log))).toEqual(log);
     expect(parseImport("not json")).toBeNull();
     expect(parseImport("{}")).toEqual({});
+  });
+});
+
+describe("diffDays", () => {
+  it("lists days whose counts differ, in order", () => {
+    expect(
+      diffDays({ "2026-12-01": 50, "2026-12-02": 20, "2026-12-04": 10 }, { "2026-12-01": 50, "2026-12-02": 30, "2026-12-03": 10 }),
+    ).toEqual(["2026-12-02", "2026-12-03", "2026-12-04"]);
+  });
+
+  it("is empty for equal logs", () => {
+    expect(diffDays({ "2026-12-01": 50 }, { "2026-12-01": 50 })).toEqual([]);
+    expect(diffDays({}, {})).toEqual([]);
   });
 });
 

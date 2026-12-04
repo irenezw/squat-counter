@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { readAccountCopy } from "../lib/accountImport";
 import { drawAppIcon } from "../lib/appIcon";
 import { errorMessage, getDesktop, type Desktop, type PermissionState } from "../lib/claude";
+import { fetchCloudLog, pushDays } from "../lib/cloudStore";
 import type { DayKey } from "../lib/dates";
 import { LOG_FILE, readLogFile, writeLogFile } from "../lib/fileStore";
 import { clearLocal, loadLocal, saveLocal } from "../lib/localStore";
-import { addToDay, maxMerge, mergeLogs, sameLog, setDay, type LogFile, type SquatLog } from "../lib/log";
+import { addToDay, diffDays, maxMerge, mergeLogs, sameLog, setDay, type LogFile, type SquatLog } from "../lib/log";
+import type { CloudUser } from "./useCloudAccount";
 
 /** Where the counts are being kept right now. */
 export type StorageState =
@@ -15,7 +17,9 @@ export type StorageState =
   /** The desktop app without file access yet: counts wait in the window. */
   | { kind: "window"; reason: "prompt" | "denied" | "unavailable" | "error" }
   /** The desktop app, saving to the log file. `recovered`: an unreadable file was set aside. */
-  | { kind: "file"; recovered: boolean };
+  | { kind: "file"; recovered: boolean }
+  /** Signed in: counts sync to the Supabase account, with browser storage as the local copy. */
+  | { kind: "cloud"; email: string };
 
 export type SaveStatus =
   | { kind: "idle" }
@@ -54,9 +58,10 @@ const ignore = (): undefined => undefined;
  *
  * In the installed desktop app the log lives in a JSON file on disk; everywhere else it
  * lives in browser storage. Until the file is loaded, counts are held in the window and
- * merged into the file once it is.
+ * merged into the file once it is. Signed in to the Supabase account (and outside the
+ * desktop app), the cloud plays the file's role, with browser storage kept as the local copy.
  */
-export function useSquatLog(): SquatLogApi {
+export function useSquatLog(cloudUser: CloudUser | null = null): SquatLogApi {
   const [log, setLogState] = useState<SquatLog>(loadLocal);
   const [storage, setStorage] = useState<StorageState>({ kind: "starting" });
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle" });
@@ -67,6 +72,10 @@ export function useSquatLog(): SquatLogApi {
     log,
     desktop: null as Desktop | null,
     fileActive: false,
+    cloudUser: null as CloudUser | null,
+    cloudActive: false,
+    /** Days whose cloud push failed; retried on the next focus. */
+    cloudDirty: new Set<DayKey>(),
     installOffer: "none" as InstallOffer,
     accountImported: false,
     /** Days changed in this visit before the file was loaded. */
@@ -117,6 +126,61 @@ export function useSquatLog(): SquatLogApi {
     return s.writes;
   }, [s]);
 
+  /** Pushes the given days of the current log to the account, retrying failures on focus. */
+  const queueCloudWrite = useCallback(
+    (days: DayKey[]): void => {
+      if (days.length === 0) return;
+      s.pendingWrites++;
+      setSaveStatus({ kind: "saving" });
+      s.writes = s.writes.then(async () => {
+        try {
+          const user = s.cloudUser;
+          if (!user) throw new Error("Signed out before the save finished.");
+          await pushDays(user.id, s.log, days);
+          for (const day of days) s.cloudDirty.delete(day);
+          if (--s.pendingWrites === 0) setSaveStatus({ kind: "saved" });
+          return true;
+        } catch (error) {
+          s.pendingWrites--;
+          for (const day of days) s.cloudDirty.add(day);
+          setSaveStatus({ kind: "error", message: errorMessage(error) });
+          return false;
+        }
+      });
+    },
+    [s],
+  );
+
+  /** Signed in: read the account's log, merge it with this browser's, push the difference. */
+  const activateCloud = useCallback(async (): Promise<void> => {
+    const user = s.cloudUser;
+    if (!user || s.fileActive || s.desktop?.fs) return;
+    const cloud = await fetchCloudLog();
+    if (s.cloudUser?.id !== user.id || s.fileActive) return;
+    const merged = mergeLogs(cloud, s.log, s.touched);
+    s.touched.clear();
+    s.cloudActive = true;
+    setLog(merged);
+    saveLocal(merged);
+    setStorage({ kind: "cloud", email: user.email });
+    const changed = diffDays(cloud, merged);
+    if (changed.length > 0) queueCloudWrite(changed);
+    else setSaveStatus({ kind: "saved" });
+  }, [s, setLog, queueCloudWrite]);
+
+  /** Picks up other devices' sets when the window comes back into focus. */
+  const refreshFromCloud = useCallback(async (): Promise<void> => {
+    if (!s.cloudActive || s.pendingWrites > 0) return;
+    const cloud = await fetchCloudLog().catch(() => null);
+    if (!cloud || !s.cloudActive || s.pendingWrites > 0) return;
+    const merged = mergeLogs(cloud, s.log, s.cloudDirty);
+    if (!sameLog(merged, s.log)) {
+      setLog(merged);
+      saveLocal(merged);
+    }
+    if (s.cloudDirty.size > 0) queueCloudWrite([...s.cloudDirty]);
+  }, [s, setLog, queueCloudWrite]);
+
   /** One time only: move counts from the earlier account-based version into the file. */
   const importAccountCopy = useCallback(async (): Promise<void> => {
     if (s.accountImported) return;
@@ -150,6 +214,7 @@ export function useSquatLog(): SquatLogApi {
     if (read.status === "ok") s.accountImported = read.accountImported;
     s.touched.clear();
     s.fileActive = true;
+    s.cloudActive = false;
     setLog(merged);
     setStorage({ kind: "file", recovered: read.status === "unreadable" });
     if (read.status !== "ok" || !sameLog(merged, onDisk)) {
@@ -221,14 +286,33 @@ export function useSquatLog(): SquatLogApi {
       await checkPermission();
     })();
 
-    const onFocus = (): void => void refreshFromFile();
+    const onFocus = (): void => {
+      void refreshFromFile();
+      void refreshFromCloud();
+    };
     window.addEventListener("focus", onFocus);
     return () => {
       s.generation++;
       clearTimeout(s.retryTimer);
       window.removeEventListener("focus", onFocus);
     };
-  }, [s, checkPermission, refreshFromFile, offerInstall]);
+  }, [s, checkPermission, refreshFromFile, refreshFromCloud, offerInstall]);
+
+  // Signing in starts the cloud sync; signing out drops back to plain browser storage.
+  useEffect(() => {
+    s.cloudUser = cloudUser;
+    if (cloudUser && !s.cloudActive) {
+      void activateCloud().catch((error) => {
+        setSaveStatus({ kind: "error", message: errorMessage(error) });
+      });
+    }
+    if (!cloudUser && s.cloudActive) {
+      s.cloudActive = false;
+      s.cloudDirty.clear();
+      setStorage({ kind: "browser" });
+      setSaveStatus({ kind: "idle" });
+    }
+  }, [s, cloudUser, activateCloud]);
 
   const add = useCallback(
     (day: DayKey, delta: number): number => {
@@ -237,12 +321,13 @@ export function useSquatLog(): SquatLogApi {
       if (s.fileActive) {
         void queueWrite();
       } else {
-        s.touched.add(day);
         saveLocal(next);
+        if (s.cloudActive) queueCloudWrite([day]);
+        else s.touched.add(day);
       }
       return next[day] ?? 0;
     },
-    [s, setLog, queueWrite],
+    [s, setLog, queueWrite, queueCloudWrite],
   );
 
   const set = useCallback(
@@ -252,12 +337,13 @@ export function useSquatLog(): SquatLogApi {
       if (s.fileActive) {
         void queueWrite();
       } else {
-        s.touched.add(day);
         saveLocal(next);
+        if (s.cloudActive) queueCloudWrite([day]);
+        else s.touched.add(day);
       }
       return next[day] ?? 0;
     },
-    [s, setLog, queueWrite],
+    [s, setLog, queueWrite, queueCloudWrite],
   );
 
   const importCounts = useCallback(
@@ -269,13 +355,17 @@ export function useSquatLog(): SquatLogApi {
       if (s.fileActive) {
         void queueWrite();
       } else {
-        // Marked as touched so these counts survive the merge when the file loads.
-        for (const day of changed) s.touched.add(day);
         saveLocal(next);
+        if (s.cloudActive) {
+          queueCloudWrite(changed);
+        } else {
+          // Marked as touched so these counts survive the merge when the file loads.
+          for (const day of changed) s.touched.add(day);
+        }
       }
       return changed.length;
     },
-    [s, setLog, queueWrite],
+    [s, setLog, queueWrite, queueCloudWrite],
   );
 
   // Permission and install requests must start directly from a click, so each action

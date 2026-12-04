@@ -51,6 +51,29 @@ The hosted app is also an installable PWA: after the first visit it keeps workin
 and **Install the app** (on an iPhone: Share, then "Add to Home Screen") puts it on the
 home screen, where browsers also treat its stored counts as more durable.
 
+### Optional: sync with a Supabase account
+
+The app can also sync counts across devices through a free [Supabase](https://supabase.com)
+project, signing in with an emailed 6-digit code. It is off (and invisible) until you point
+the app at a project:
+
+1. Create a project at supabase.com (the free tier is plenty).
+2. In the project's **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql) once.
+   It creates one `squat_days` table with row-level security, so each signed-in user can
+   only ever see their own rows.
+3. In **Authentication › Email Templates › Magic Link**, make sure the email includes the
+   code: `{{ .Token }}` (the default template only sends a link).
+4. Copy the project URL and the anon public key from **Settings › API** into
+   `src/lib/supabaseConfig.ts`. The anon key is safe to commit: row-level security is what
+   guards the data.
+
+A "Sign in to sync" row then appears under the counter. While signed in, every tap is
+written to the account (and still to this browser); other signed-in devices pick changes
+up when their window regains focus. Signing out goes back to plain browser storage.
+
+Note that Supabase's built-in email service is rate-limited to a handful of messages per
+hour, which is fine for personal use; wire up custom SMTP in Supabase if you need more.
+
 ## How the code is organised
 
 ```
@@ -70,10 +93,12 @@ src/
     TimerRow.tsx         "Last set ... ago", the reminder picker, Pop out
     MiniCounter.tsx      What the floating picture-in-picture window shows
     StorageNote.tsx      "Where are my counts saved" line and its button
+    SyncRow.tsx          Email-code sign-in and sign-out for account sync
     Backup.tsx           The Export and Import buttons
     InstallHint.tsx      "Keep this app on your device" line
   hooks/
-    useSquatLog.ts       The log itself: loading, saving, file access
+    useSquatLog.ts       The log itself: loading, saving, file and cloud sync
+    useCloudAccount.ts   The Supabase session: email codes, sign-out
     useToday.ts          Today's date, rolling over at midnight
     useRestTimer.ts      Time since the last set, and the reminder
     usePictureInPicture.ts  Opens the floating window (where supported)
@@ -81,6 +106,8 @@ src/
   lib/
     log.ts               Pure logic: adding, merging, calendar maths, file format
     rest.ts              Rest-timer logic: minutes since, "12 min ago" labels
+    cloudStore.ts        Reads and writes squat_days rows in Supabase
+    supabaseConfig.ts    Your Supabase project's URL and anon key (empty = sync off)
     dates.ts             Day keys ("2026-12-02")
     bounce.ts            The bounce animation (pixel warp on a canvas)
     frames.ts            Finds the frame images
@@ -112,7 +139,8 @@ app (see `.github/workflows/deploy.yml`). Asset paths are relative (`base: "./"`
 `vite.config.ts`), so the same build also works on Netlify, Cloudflare Pages, or a plain
 folder.
 
-There is no server and no account: every visitor's counts stay on their own machine.
+Without a Supabase project configured there is no server and no account: every visitor's
+counts stay on their own machine.
 
 ## License
 
