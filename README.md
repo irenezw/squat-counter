@@ -63,9 +63,13 @@ the app at a project:
    only ever see their own rows.
 3. In **Authentication › Email Templates › Magic Link**, make sure the email includes the
    code: `{{ .Token }}` (the default template only sends a link).
-4. Copy the project URL and the anon public key from **Settings › API** into
-   `src/lib/supabaseConfig.ts`. The anon key is safe to commit: row-level security is what
-   guards the data.
+4. Copy the project URL and the publishable key from **Settings › API** into a
+   `.env.local` (see `.env.example`; the file stays out of git), and for the GitHub Pages
+   deploy set the same two names as repository **variables** under
+   **Settings › Secrets and variables › Actions**. Both values are public by design — they
+   ship in the built bundle, and row-level security is what guards the data. The
+   `sb_secret_…` key is different: it bypasses row-level security, is never used by this
+   app, and must not be put anywhere in it.
 
 A "Sign in to sync" row then appears under the counter. While signed in, every tap is
 written to the account (and still to this browser); other signed-in devices pick changes
@@ -107,7 +111,7 @@ src/
     log.ts               Pure logic: adding, merging, calendar maths, file format
     rest.ts              Rest-timer logic: minutes since, "12 min ago" labels
     cloudStore.ts        Reads and writes squat_days rows in Supabase
-    supabaseConfig.ts    Your Supabase project's URL and anon key (empty = sync off)
+    supabaseConfig.ts    Reads the Supabase env variables (missing = sync off)
     dates.ts             Day keys ("2026-12-02")
     bounce.ts            The bounce animation (pixel warp on a canvas)
     frames.ts            Finds the frame images

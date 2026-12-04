@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { DayKey } from "./dates";
 import { cleanLog, type SquatLog } from "./log";
-import { cloudConfigured, SUPABASE_ANON_KEY, SUPABASE_URL } from "./supabaseConfig";
+import { cloudConfigured, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "./supabaseConfig";
 
 /**
  * The Supabase side of the log: one `squat_days` row per (user, day), guarded by
@@ -15,7 +15,7 @@ let client: SupabaseClient | null = null;
 /** The shared client, or null when the project isn't configured. */
 export function getSupabase(): SupabaseClient | null {
   if (!cloudConfigured) return null;
-  client ??= createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  client ??= createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   return client;
 }
 
